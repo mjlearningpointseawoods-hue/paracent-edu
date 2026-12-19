@@ -1,0 +1,12 @@
+{
+  "_note": "Edit these details, then run: python3 build.py   (all pages in site/ are rebuilt). These are PLACEHOLDERS until replaced.",
+  "url": "https://paracent-edu.netlify.app",
+  "phone_digits": "919000000000",
+  "phone_show": "+91 90000 00000",
+  "whatsapp_digits": "919000000000",
+  "email": "hello@paracent.in",
+  "street": "Unit 204, Sample Business Centre, Sector 11",
+  "locality": "CBD Belapur, Navi Mumbai",
+  "region": "Maharashtra",
+  "postcode": "400614"
+}
