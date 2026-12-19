@@ -221,14 +221,16 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
       <!-- TODO: replace the placeholder address, phone and email above (and in the footer), then delete this note. -->
       <p class="note">Address, phone and email are placeholders for now.</p>
     </div>
-    <form id="f" novalidate data-reveal>
+    <form id="f" name="callback" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate data-reveal>
+      <input type="hidden" name="form-name" value="callback">
+      <p hidden><label>Leave this empty<input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
       <label>Your name *<input id="nm" name="name" autocomplete="name" required></label>
       <label>Phone or WhatsApp *<input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" required></label>
       <label>Institution name<input id="inst" name="institution" autocomplete="organization"></label>
       <label>Institution type<select id="typ" name="type"><option>Preschool / day care</option><option>School (SSC)</option><option>School (CBSE / ICSE)</option><option>School (IGCSE / IB / Cambridge)</option><option>Coaching class</option><option>Other</option></select></label>
       <label class="full">Solution<select id="need" name="need"><option>Not sure yet — suggest for me</option></select></label>
       <label class="full">Message<textarea id="msg" name="message" rows="3"></textarea></label>
-      <div class="full"><button class="btn g" type="submit">Request a call back <span class="arr" aria-hidden="true">→</span></button></div>
+      <div class="full"><button class="btn g" id="sb" type="submit">Request a call back <span class="arr" aria-hidden="true">→</span></button></div>
       <p id="ok" role="status" aria-live="polite"></p>
     </form>
   </div>

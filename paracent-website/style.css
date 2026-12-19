@@ -236,6 +236,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 input[aria-invalid=true]{border-color:var(--err);outline-color:var(--err)}
 #ok{grid-column:1/-1;margin:0;font-weight:700;color:var(--pill)}
 #ok.err{color:var(--err)}
+#ok a{color:inherit}
+.btn:disabled{opacity:.6;cursor:wait;transform:none}
 @media(max-width:880px){#contact .wrap{grid-template-columns:1fr}}
 @media(max-width:520px){form{grid-template-columns:1fr}}
 

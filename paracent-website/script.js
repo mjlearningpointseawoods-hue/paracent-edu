@@ -1,8 +1,9 @@
 {
   /* ===== 0. Site settings =====
-     WHATSAPP: put your real WhatsApp number here (country code, digits only, e.g. '919876543210').
-     When set, the contact form opens WhatsApp with the visitor's details filled in.
-     While it is empty, the form only shows a "preview" message and sends nothing. */
+     The contact form sends enquiries through Netlify Forms (form name: "callback").
+     PHONE / WHATSAPP: your real numbers (country code, digits only, e.g. '919876543210').
+     They are only used as a back-up link if a form submission fails. */
+  const PHONE = '919000000000';
   const WHATSAPP = '';
 
   const I = {
@@ -333,6 +334,7 @@
   const ok = document.getElementById('ok');
   const nmEl = document.getElementById('nm');
   const phEl = document.getElementById('ph');
+  const sb = document.getElementById('sb');
 
   const validPhone = p => {
     const d = p.replace(/\D/g, '');
@@ -361,23 +363,45 @@
       return;
     }
 
-    if (WHATSAPP) {
-      const text = [
-        'New call-back request (website)',
-        'Name: ' + n,
-        'Phone: ' + p,
-        'Institution: ' + (document.getElementById('inst').value.trim() || '-'),
-        'Type: ' + document.getElementById('typ').value,
-        'Solution: ' + need.value,
-        'Message: ' + (document.getElementById('msg').value.trim() || '-')
-      ].join('\n');
-      window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
-      say('Thank you, ' + n + '. WhatsApp is opening with your details — just press send.');
-    } else {
-      say('Thank you, ' + n + '. This is a preview, so nothing was sent yet.');
+    if (location.protocol === 'file:') {
+      say('Thank you, ' + n + '. This is a preview on your computer, so nothing was sent. Once the site is on Netlify, this form sends you the enquiry.');
+      f.reset();
+      return;
     }
-    f.reset();
+
+    sb.disabled = true;
+    say('Sending…');
+    fetch('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(new FormData(f)).toString()
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        say('Thank you, ' + n + '. We have your request and will call you within one working day.');
+        f.reset();
+      })
+      .catch(() => sayFailed(n, p))
+      .finally(() => { sb.disabled = false; });
   });
+
+  function sayFailed(n, p) {
+    say('Sorry, your request could not be sent. Please call us', true);
+    const call = document.createElement('a');
+    call.href = 'tel:+' + PHONE;
+    call.textContent = ' +' + PHONE.replace(/^91(\d{5})(\d{5})$/, '91 $1 $2');
+    ok.append(call);
+    if (WHATSAPP) {
+      const text = 'Call-back request: ' + n + ', ' + p + ' (' + need.value + ')';
+      const wa = document.createElement('a');
+      wa.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text);
+      wa.target = '_blank';
+      wa.rel = 'noopener';
+      wa.textContent = 'message us on WhatsApp';
+      ok.append(' or ', wa);
+    }
+    ok.append('.');
+  }
 
   document.documentElement.classList.add('js-ok');
 }

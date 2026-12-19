@@ -252,6 +252,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 input[aria-invalid=true]{border-color:var(--err);outline-color:var(--err)}
 #ok{grid-column:1/-1;margin:0;font-weight:700;color:var(--pill)}
 #ok.err{color:var(--err)}
+#ok a{color:inherit}
+.btn:disabled{opacity:.6;cursor:wait;transform:none}
 @media(max-width:880px){#contact .wrap{grid-template-columns:1fr}}
 @media(max-width:520px){form{grid-template-columns:1fr}}
 
@@ -631,14 +633,16 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
       <!-- TODO: replace the placeholder address, phone and email above (and in the footer), then delete this note. -->
       <p class="note">Address, phone and email are placeholders for now.</p>
     </div>
-    <form id="f" novalidate data-reveal>
+    <form id="f" name="callback" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate data-reveal>
+      <input type="hidden" name="form-name" value="callback">
+      <p hidden><label>Leave this empty<input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
       <label>Your name *<input id="nm" name="name" autocomplete="name" required></label>
       <label>Phone or WhatsApp *<input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" required></label>
       <label>Institution name<input id="inst" name="institution" autocomplete="organization"></label>
       <label>Institution type<select id="typ" name="type"><option>Preschool / day care</option><option>School (SSC)</option><option>School (CBSE / ICSE)</option><option>School (IGCSE / IB / Cambridge)</option><option>Coaching class</option><option>Other</option></select></label>
       <label class="full">Solution<select id="need" name="need"><option>Not sure yet — suggest for me</option></select></label>
       <label class="full">Message<textarea id="msg" name="message" rows="3"></textarea></label>
-      <div class="full"><button class="btn g" type="submit">Request a call back <span class="arr" aria-hidden="true">→</span></button></div>
+      <div class="full"><button class="btn g" id="sb" type="submit">Request a call back <span class="arr" aria-hidden="true">→</span></button></div>
       <p id="ok" role="status" aria-live="polite"></p>
     </form>
   </div>
@@ -680,9 +684,10 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
 <script>
 {
   /* ===== 0. Site settings =====
-     WHATSAPP: put your real WhatsApp number here (country code, digits only, e.g. '919876543210').
-     When set, the contact form opens WhatsApp with the visitor's details filled in.
-     While it is empty, the form only shows a "preview" message and sends nothing. */
+     The contact form sends enquiries through Netlify Forms (form name: "callback").
+     PHONE / WHATSAPP: your real numbers (country code, digits only, e.g. '919876543210').
+     They are only used as a back-up link if a form submission fails. */
+  const PHONE = '919000000000';
   const WHATSAPP = '';
 
   const I = {
@@ -1013,6 +1018,7 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
   const ok = document.getElementById('ok');
   const nmEl = document.getElementById('nm');
   const phEl = document.getElementById('ph');
+  const sb = document.getElementById('sb');
 
   const validPhone = p => {
     const d = p.replace(/\D/g, '');
@@ -1041,23 +1047,45 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
       return;
     }
 
-    if (WHATSAPP) {
-      const text = [
-        'New call-back request (website)',
-        'Name: ' + n,
-        'Phone: ' + p,
-        'Institution: ' + (document.getElementById('inst').value.trim() || '-'),
-        'Type: ' + document.getElementById('typ').value,
-        'Solution: ' + need.value,
-        'Message: ' + (document.getElementById('msg').value.trim() || '-')
-      ].join('\n');
-      window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
-      say('Thank you, ' + n + '. WhatsApp is opening with your details — just press send.');
-    } else {
-      say('Thank you, ' + n + '. This is a preview, so nothing was sent yet.');
+    if (location.protocol === 'file:') {
+      say('Thank you, ' + n + '. This is a preview on your computer, so nothing was sent. Once the site is on Netlify, this form sends you the enquiry.');
+      f.reset();
+      return;
     }
-    f.reset();
+
+    sb.disabled = true;
+    say('Sending…');
+    fetch('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(new FormData(f)).toString()
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        say('Thank you, ' + n + '. We have your request and will call you within one working day.');
+        f.reset();
+      })
+      .catch(() => sayFailed(n, p))
+      .finally(() => { sb.disabled = false; });
   });
+
+  function sayFailed(n, p) {
+    say('Sorry, your request could not be sent. Please call us', true);
+    const call = document.createElement('a');
+    call.href = 'tel:+' + PHONE;
+    call.textContent = ' +' + PHONE.replace(/^91(\d{5})(\d{5})$/, '91 $1 $2');
+    ok.append(call);
+    if (WHATSAPP) {
+      const text = 'Call-back request: ' + n + ', ' + p + ' (' + need.value + ')';
+      const wa = document.createElement('a');
+      wa.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text);
+      wa.target = '_blank';
+      wa.rel = 'noopener';
+      wa.textContent = 'message us on WhatsApp';
+      ok.append(' or ', wa);
+    }
+    ok.append('.');
+  }
 
   document.documentElement.classList.add('js-ok');
 }
